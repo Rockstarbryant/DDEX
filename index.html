@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DDEX</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="./dist/output.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.2/dist/ethers.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/lucide.min.js"></script>
+  <!-- Uniswap SDKs -->
+  <script src="https://unpkg.com/@uniswap/v3-sdk@latest/dist/v3-sdk.umd.min.js"></script>
+  <script src="https://unpkg.com/@uniswap/sdk-core@latest/dist/sdk-core.umd.min.js"></script>
+  <script src="https://unpkg.com/@uniswap/smart-order-router@latest/build/main/index.umd.js"></script>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 text-gray-100">
+
+  <div class="flex h-screen">
+
+    <!-- Left Sidebar: Log -->
+    <div id="logSidebar" class="w-96 flex flex-col bg-black/40 backdrop-blur-md border-r border-white/10 transition-all duration-300">
+      <div class="flex justify-between items-center p-6 border-b border-white/10">
+        <h2 class="flex items-center gap-2 text-xl font-bold">
+          <i data-lucide="terminal" class="w-6 h-6 text-green-400"></i>
+          Log Output
+        </h2>
+        <button id="toggleLogBtn" class="text-gray-400 hover:text-white transition">
+          <i data-lucide="chevrons-left" class="w-6 h-6"></i>
+        </button>
+      </div>
+      <div id="logContent" class="flex-1 p-6 text-green-400 font-mono text-sm overflow-auto bg-black/50 transition-all">
+        <pre id="log" class="h-full"></pre>
+      </div>
+    </div>
+
+    <!-- Right Main Content -->
+    <div class="flex-1 flex flex-col overflow-y-auto">
+      <div class="max-w-4xl mx-auto p-6 w-full space-y-8">
+
+        <!-- Header -->
+        <header class="flex justify-between items-center">
+          <h1 class="text-4xl font-extrabold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+            DDEX
+          </h1>
+          <button id="connectBtn" class="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-6 py-3 rounded-xl shadow-lg transition transform hover:scale-105">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+            <span>Connect Wallet</span>
+          </button>
+        </header>
+
+        <!-- Main Card Container -->
+        <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-8 space-y-8">
+
+          <!-- Chain Selector for Sweeping -->
+          <div>
+            <label class="flex items-center gap-2 text-lg font-semibold mb-3">
+              <i data-lucide="globe" class="w-5 h-5 text-blue-400"></i>
+              Chains Available:
+            </label>
+            <select id="chainSelect" class="w-full p-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-blue-500 focus:border-blue-500 transition">
+              <option value="">-- Select a chain --</option>
+            </select>
+          </div>
+
+          <!-- Token Search Section -->
+          <div class="bg-gradient-to-r from-blue-900/20 to-purple-900/20 p-6 rounded-2xl border border-white/10">
+            <h2 class="flex items-center gap-2 text-xl font-bold mb-4">
+              <i data-lucide="search" class="w-6 h-6 text-purple-400"></i>
+              Search Token
+            </h2>
+            <div class="flex flex-col sm:flex-row gap-4">
+              <input id="tokenSearchInput" class="flex-1 px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-purple-500 focus:border-purple-500 placeholder-gray-500 transition"
+                     placeholder="Paste contract address or type token name/symbol..." />
+              <button id="tokenSearchBtn" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 rounded-xl font-semibold shadow-lg transition transform hover:scale-105">
+                Search
+              </button>
+            </div>
+            <div id="tokenSearchResult" class="mt-6 space-y-3 text-sm"></div>
+          </div>
+
+          <!-- Portfolio Tracker -->
+          <div class="bg-gradient-to-r from-cyan-900/20 to-blue-900/20 p-6 rounded-2xl border border-white/10 space-y-6">
+            <h2 class="flex items-center gap-2 text-xl font-bold mb-4">
+              <i data-lucide="wallet" class="w-6 h-6 text-cyan-400"></i>
+              Portfolio Tracker
+            </h2>
+            <p class="text-sm text-gray-400">Paste any wallet address to view balances and ROI (no connection needed).</p>
+            <div class="flex flex-col sm:flex-row gap-4">
+              <input id="portfolioAddress" type="text" class="flex-1 px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-cyan-500 placeholder-gray-500 transition"
+                     placeholder="Enter wallet address (e.g., 0x123...)" />
+              <select id="portfolioChain" class="px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-cyan-500"></select>
+              <button id="portfolioBtn" class="px-8 py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 rounded-xl font-semibold shadow-lg transition transform hover:scale-105">
+                Track Portfolio
+              </button>
+              <button id="multiScanBtn" class="px-6 py-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl">Scan All</button>
+            </div>
+            <div id="portfolioResult" class="mt-6 space-y-4 text-sm hidden"></div>
+          </div>
+
+          <!-- TVL Tracker -->
+          <div class="bg-gradient-to-r from-indigo-900/20 to-purple-900/20 p-6 rounded-2xl border border-white/10 space-y-6">
+            <h2 class="flex items-center gap-2 text-xl font-bold mb-4">
+              <i data-lucide="lock" class="w-6 h-6 text-indigo-400"></i>
+              TVL Tracker
+            </h2>
+            <p class="text-sm text-gray-400">Track Total Value Locked (TVL) for tokens/protocols on EVM chains via CoinGecko.</p>
+            <div class="flex flex-col sm:flex-row gap-4">
+              <input id="tvlTokenInput" type="text" class="flex-1 px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-indigo-500 placeholder-gray-500 transition"
+                     placeholder="Token name/symbol or contract (e.g., AAVE)" />
+              <select id="tvlChain" class="px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-indigo-500"></select>
+              <button id="tvlBtn" class="px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 rounded-xl font-semibold shadow-lg transition transform hover:scale-105">
+                Track TVL
+              </button>
+            </div>
+            <div id="tvlResult" class="mt-6 space-y-4 text-sm hidden"></div>
+          </div>
+
+          <!-- Trade Box -->
+          <div id="tradeBox" class="hidden bg-gradient-to-r from-purple-900/20 to-blue-900/20 p-6 rounded-2xl border border-white/10 space-y-6">
+            <h3 class="flex items-center gap-2 text-2xl font-bold">
+              <i data-lucide="arrow-up-down" class="w-7 h-7 text-green-400"></i>
+              Trade Token
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label class="block text-sm font-medium mb-2">Trade Chain</label>
+                <select id="tradeChain" class="w-full p-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-blue-500"></select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Amount</label>
+                <input id="tradeAmount" type="number" step="any" placeholder="0.0" class="w-full p-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-blue-500 placeholder-gray-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Slippage (%)</label>
+                <input id="slippage" type="number" step="0.1" value="0.5" class="w-full p-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-blue-500" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-4">
+              <button id="quoteBtn" class="px-8 py-4 bg-gray-700 hover:bg-gray-600 rounded-xl font-semibold transition shadow">Get Quote</button>
+              <button id="buyBtn" class="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 rounded-xl font-bold shadow-lg transition transform hover:scale-105">Buy</button>
+              <button id="sellBtn" class="px-8 py-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 rounded-xl font-bold shadow-lg transition transform hover:scale-105">Sell</button>
+            </div>
+          </div>
+
+          <!-- Trade Summary -->
+          <div id="tradeSummary" class="hidden bg-black/30 backdrop-blur-md p-6 rounded-2xl border border-white/10">
+            <h3 class="flex items-center gap-2 text-xl font-bold mb-4">
+              <i data-lucide="receipt" class="w-6 h-6 text-yellow-400"></i>
+              Trade Summary
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div><strong>From:</strong> <span id="summaryFrom">—</span></div>
+              <div><strong>To:</strong> <span id="summaryTo">—</span></div>
+              <div><strong>Input Amount:</strong> <span id="summaryInput">—</span></div>
+              <div><strong>Expected Output:</strong> <span id="summaryExpected">—</span></div>
+              <div><strong>Minimum Received:</strong> <span id="summaryMin">—</span></div>
+              <div><strong>Price Impact:</strong> <span id="summaryImpact">—</span></div>
+              <div><strong>Est. Gas:</strong> <span id="summaryGas">—</span></div>
+              <div><strong>Network Fee (USD):</strong> <span id="summaryFee">—</span></div>
+            </div>
+          </div>
+
+          <!-- Scan Controls -->
+          <div class="flex gap-4 pt-4">
+            <button id="scanBtn" class="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 rounded-xl font-bold shadow-lg transition transform hover:scale-105">
+              <i data-lucide="scan" class="w-5 h-5"></i>
+              Scan Balances
+            </button>
+            <button id="stopBtn" class="px-8 py-4 bg-gray-700 hover:bg-gray-600 rounded-xl font-semibold transition shadow">
+              Stop
+            </button>
+          </div>
+
+          <!-- NFT Gallery Viewer -->
+          <div class="bg-gradient-to-r from-pink-900/20 to-purple-900/20 p-6 rounded-2xl border border-white/10 space-y-6">
+            <h2 class="flex items-center gap-2 text-xl font-bold mb-4">
+              <i data-lucide="image" class="w-6 h-6 text-pink-400"></i>
+              NFT Gallery Viewer
+            </h2>
+            <p class="text-sm text-gray-400">Paste wallet address or NFT contract to view owned NFTs, details, floors, and gallery (via Alchemy & CoinGecko).</p>
+            <div class="flex flex-col sm:flex-row gap-4">
+              <input id="nftSearchInput" type="text" placeholder="Wallet (0x...) or Contract (0x...)" 
+                     class="flex-1 px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-pink-500 placeholder-gray-500 transition" />
+              <select id="nftChain" class="px-5 py-4 rounded-xl bg-gray-800/70 border border-gray-700 focus:ring-4 focus:ring-pink-500"></select>
+              <button id="loadNftsBtn" class="px-8 py-4 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700 rounded-xl font-bold shadow-lg transition transform hover:scale-105">
+                Search NFTs
+              </button>
+            </div>
+            <div id="nftResult" class="mt-6 space-y-4 hidden">
+              <h3 id="nftResultTitle" class="text-lg font-bold mb-3"></h3>
+              <div id="nftDetails" class="space-y-2 text-sm"></div>
+              <div id="nftGallery" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mt-4"></div>
+            </div>
+          </div>
+
+        </div> <!-- End Main Card -->
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    if (typeof lucide !== 'undefined') {
+      lucide.createIcons();
+    }
+  </script>
+  <script src="./src/uniswap-fallback.js"></script>
+  <script src="./src/log-toggle.js"></script>
+  <script src="./src/portfolio.js"></script>
+  <script src="./src/tvl-tracker.js"></script>
+  <script src="./src/nft-gallery.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>
